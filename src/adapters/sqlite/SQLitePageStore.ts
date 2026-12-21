@@ -79,7 +79,7 @@ export class SQLitePageStore implements PageStore {
     return Promise.resolve(row ? rowToPage(row) : null);
   }
 
-  async createPage(data: Omit<Page, 'id' | 'createdAt' | 'updatedAt' | 'currentVersionId' | 'typeName'>): Promise<Page> {
+  async createPage(data: Omit<Page, 'id' | 'createdAt' | 'updatedAt' | 'currentVersionId' | 'currentVersionHash' | 'currentVersionAuthorId' | 'currentVersionAuthorKind' | 'typeName'>): Promise<Page> {
     const id = uuidv4();
     this.db.prepare(`
       INSERT INTO aicms_Pages (Id, Slug, Title, TypeId, Status, OwnerId)

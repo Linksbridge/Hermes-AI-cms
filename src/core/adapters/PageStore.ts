@@ -16,7 +16,7 @@ export interface PageStore {
   listPages(opts?: ListPagesOptions): Promise<Page[]>;
   getPage(id: string): Promise<Page | null>;
   getPageBySlug(slug: string): Promise<Page | null>;
-  createPage(data: Omit<Page, 'id' | 'createdAt' | 'updatedAt' | 'currentVersionId' | 'typeName'>): Promise<Page>;
+  createPage(data: Omit<Page, 'id' | 'createdAt' | 'updatedAt' | 'currentVersionId' | 'currentVersionHash' | 'currentVersionAuthorId' | 'currentVersionAuthorKind' | 'typeName'>): Promise<Page>;
   updatePageCurrentVersion(pageId: string, versionId: string): Promise<void>;
   updatePageStatus(pageId: string, status: Page['status']): Promise<void>;
 
