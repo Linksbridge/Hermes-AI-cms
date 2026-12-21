@@ -16,7 +16,7 @@ export const config = {
   storageLevel: parseInt(optional('CMS_STORAGE_LEVEL', '1'), 10),
   devLogin,
 
-  mainPort: parseInt(optional('MAIN_APP_PORT', '3000'), 10),
+  mainPort: parseInt(process.env.PORT ?? optional('MAIN_APP_PORT', '3000'), 10),
   displayPort: parseInt(optional('DISPLAY_APP_PORT', '3001'), 10),
   mainUrl: optional('MAIN_APP_URL', 'http://localhost:3000'),
   displayUrl: optional('DISPLAY_APP_URL', 'http://localhost:3001'),
