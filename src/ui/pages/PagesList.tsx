@@ -7,7 +7,20 @@ interface Page {
   title: string;
   typeName?: string;
   status: string;
+  currentVersionHash: string | null;
+  currentVersionAuthorId: string | null;
   updatedAt: string;
+}
+
+const AUTHORS: Record<string, { name: string; avatar: string }> = {
+  'dev-user-1':    { name: 'jeselvis',  avatar: 'https://github.com/jeselvis.png' },
+  'user-sarah-k':  { name: 'Sarah K.',  avatar: 'https://i.pravatar.cc/150?u=sarah-k-aicms' },
+  'user-marcus-t': { name: 'Marcus T.', avatar: 'https://i.pravatar.cc/150?u=marcus-t-aicms' },
+};
+
+function authorFor(id: string | null) {
+  if (!id) return null;
+  return AUTHORS[id] ?? { name: id, avatar: `https://i.pravatar.cc/150?u=${id}` };
 }
 
 interface PageType {
@@ -18,6 +31,8 @@ interface PageType {
 function slugify(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
+
+const DISPLAY = 'http://localhost:3001';
 
 export default function PagesList() {
   const navigate = useNavigate();
@@ -76,18 +91,32 @@ export default function PagesList() {
   return (
     <div className="layout">
       <div className="topbar">
-        <h1>AI CMS</h1>
+        <div className="topbar-logo">
+          <div className="logo-sq">AI</div>
+          <span className="logo-name">CMS</span>
+        </div>
+        <div className="topbar-sep" />
+        <nav className="topbar-nav">
+          <a href="/pages" className="active">Pages</a>
+        </nav>
+        <div className="topbar-right">
+          <div className="user-card">
+            <img className="user-avatar" src="https://github.com/jeselvis.png" alt="jeselvis" />
+            <span className="user-name">jeselvis</span>
+          </div>
+        </div>
       </div>
+
       <main className="main">
         <div className="page-heading">
           <h2>Pages</h2>
           <button className="btn-primary" onClick={() => setShowNew(v => !v)}>
-            {showNew ? 'Cancel' : 'New page'}
+            {showNew ? 'Cancel' : '+ New page'}
           </button>
         </div>
 
         {showNew && (
-          <div className="card" style={{ marginBottom: 24 }}>
+          <div className="card" style={{ marginBottom: 22 }}>
             <div className="card-header">New page</div>
             <form onSubmit={handleCreate} style={{ padding: '16px 20px' }}>
               <div className="form-row">
@@ -97,10 +126,7 @@ export default function PagesList() {
                   type="text"
                   placeholder="e.g. Q4 Revenue Dashboard"
                   value={newTitle}
-                  onChange={e => {
-                    setNewTitle(e.target.value);
-                    setNewSlug(slugify(e.target.value));
-                  }}
+                  onChange={e => { setNewTitle(e.target.value); setNewSlug(slugify(e.target.value)); }}
                   autoFocus
                 />
               </div>
@@ -115,67 +141,71 @@ export default function PagesList() {
               </div>
               <div className="form-row">
                 <label className="form-label">Type</label>
-                <select
-                  className="form-input"
-                  value={newTypeId}
-                  onChange={e => setNewTypeId(e.target.value)}
-                >
-                  {pageTypes.map(t => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
+                <select className="form-input" value={newTypeId} onChange={e => setNewTypeId(e.target.value)}>
+                  {pageTypes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
               </div>
-              {createError && <div className="error-msg" style={{ marginBottom: 8 }}>{createError}</div>}
-              <button
-                className="btn-primary"
-                type="submit"
-                disabled={creating || !newTitle.trim() || !newSlug.trim() || !newTypeId}
-              >
-                {creating ? 'Creating…' : 'Create page'}
-              </button>
+              {createError && <div className="error-msg" style={{ marginBottom: 10 }}>{createError}</div>}
+              <div className="form-actions">
+                <button className="btn-primary" type="submit" disabled={creating || !newTitle.trim() || !newSlug.trim() || !newTypeId}>
+                  {creating ? 'Creating…' : 'Create page'}
+                </button>
+                <button type="button" className="btn-ghost" onClick={() => setShowNew(false)}>Cancel</button>
+              </div>
             </form>
           </div>
         )}
 
-        <div className="card">
-          {loading && <div className="empty">Loading…</div>}
-          {error && <div className="error-msg">Could not load pages: {error}</div>}
-          {!loading && !error && pages.length === 0 && (
-            <div className="empty">No pages yet.</div>
-          )}
-          {!loading && !error && pages.length > 0 && (
-            <table>
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>Slug</th>
-                  <th>Type</th>
-                  <th>Status</th>
-                  <th>Updated</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pages.map(p => (
-                  <tr key={p.id} className="clickable" onClick={() => navigate(`/pages/${p.id}`)}>
-                    <td>
-                      <Link
-                        to={`/pages/${p.id}`}
-                        className="row-link"
-                        onClick={e => e.stopPropagation()}
-                      >
-                        {p.title}
-                      </Link>
-                    </td>
-                    <td><code>{p.slug}</code></td>
-                    <td>{p.typeName ?? '—'}</td>
-                    <td><span className={`badge badge-${p.status}`}>{p.status}</span></td>
-                    <td>{new Date(p.updatedAt + 'Z').toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+        {loading && <div className="empty">Loading…</div>}
+        {error && <div className="error-msg">Could not load pages: {error}</div>}
+        {!loading && !error && pages.length === 0 && (
+          <div className="empty">No pages yet. Create one to get started.</div>
+        )}
+        {!loading && !error && pages.length > 0 && (
+          <div className="pages-grid">
+            {pages.map(p => (
+              <Link key={p.id} to={`/pages/${p.id}`} className="page-card">
+                <div className="page-thumb">
+                  {p.currentVersionHash ? (
+                    <iframe
+                      src={`${DISPLAY}/bundle/${p.currentVersionHash}`}
+                      title={p.title}
+                      sandbox="allow-scripts"
+                    />
+                  ) : (
+                    <div className="page-thumb-empty">
+                      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="8" y1="13" x2="16" y2="13" />
+                        <line x1="8" y1="17" x2="12" y2="17" />
+                      </svg>
+                      <span>No bundle</span>
+                    </div>
+                  )}
+                  <div className={`thumb-bar ${p.status}`} />
+                </div>
+                <div className="page-card-info">
+                  <div className="page-card-title">{p.title}</div>
+                  <div className="page-card-meta">
+                    <span className={`badge badge-${p.status}`}>{p.status}</span>
+                    <span className="page-card-slug">{p.slug}</span>
+                  </div>
+                  {authorFor(p.currentVersionAuthorId) && (
+                    <div className="page-card-author">
+                      <img
+                        src={authorFor(p.currentVersionAuthorId)!.avatar}
+                        alt={authorFor(p.currentVersionAuthorId)!.name}
+                        className="author-avatar"
+                      />
+                      <span className="author-name">{authorFor(p.currentVersionAuthorId)!.name}</span>
+                    </div>
+                  )}
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </main>
     </div>
   );

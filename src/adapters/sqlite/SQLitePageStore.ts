@@ -35,9 +35,10 @@ export class SQLitePageStore implements PageStore {
     const params: unknown[] = [];
 
     let sql = `
-      SELECT p.*, pt.Name AS TypeName
+      SELECT p.*, pt.Name AS TypeName, v.ContentHash AS CurrentVersionHash, v.AuthorId AS CurrentVersionAuthorId, v.AuthorKind AS CurrentVersionAuthorKind
       FROM aicms_Pages p
       LEFT JOIN aicms_PageTypes pt ON p.TypeId = pt.Id
+      LEFT JOIN aicms_Versions v ON p.CurrentVersionId = v.Id
     `;
 
     if (opts.status) { conditions.push('p.Status = ?'); params.push(opts.status); }
@@ -58,9 +59,10 @@ export class SQLitePageStore implements PageStore {
 
   getPage(id: string): Promise<Page | null> {
     const row = this.db.prepare(`
-      SELECT p.*, pt.Name AS TypeName
+      SELECT p.*, pt.Name AS TypeName, v.ContentHash AS CurrentVersionHash, v.AuthorId AS CurrentVersionAuthorId, v.AuthorKind AS CurrentVersionAuthorKind
       FROM aicms_Pages p
       LEFT JOIN aicms_PageTypes pt ON p.TypeId = pt.Id
+      LEFT JOIN aicms_Versions v ON p.CurrentVersionId = v.Id
       WHERE p.Id = ?
     `).get(id) as any;
     return Promise.resolve(row ? rowToPage(row) : null);
@@ -68,9 +70,10 @@ export class SQLitePageStore implements PageStore {
 
   getPageBySlug(slug: string): Promise<Page | null> {
     const row = this.db.prepare(`
-      SELECT p.*, pt.Name AS TypeName
+      SELECT p.*, pt.Name AS TypeName, v.ContentHash AS CurrentVersionHash, v.AuthorId AS CurrentVersionAuthorId, v.AuthorKind AS CurrentVersionAuthorKind
       FROM aicms_Pages p
       LEFT JOIN aicms_PageTypes pt ON p.TypeId = pt.Id
+      LEFT JOIN aicms_Versions v ON p.CurrentVersionId = v.Id
       WHERE p.Slug = ?
     `).get(slug) as any;
     return Promise.resolve(row ? rowToPage(row) : null);
@@ -225,6 +228,9 @@ function rowToPage(row: any): Page {
     status: row.Status as PageStatus,
     ownerId: row.OwnerId,
     currentVersionId: row.CurrentVersionId ?? null,
+    currentVersionHash: row.CurrentVersionHash ?? null,
+    currentVersionAuthorId: row.CurrentVersionAuthorId ?? null,
+    currentVersionAuthorKind: row.CurrentVersionAuthorKind ?? null,
     createdAt: row.CreatedAt,
     updatedAt: row.UpdatedAt,
   };

@@ -28,6 +28,9 @@ export interface Page {
   status: PageStatus;
   ownerId: string;
   currentVersionId: string | null;
+  currentVersionHash: string | null;
+  currentVersionAuthorId: string | null;
+  currentVersionAuthorKind: string | null;
   createdAt: string;
   updatedAt: string;
 }

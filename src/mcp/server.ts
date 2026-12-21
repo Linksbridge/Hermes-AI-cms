@@ -83,13 +83,32 @@ server.registerTool(
   'upload_version',
   {
     description: `Upload a self-contained HTML document as a new version of a page.
-Rules for the HTML:
+
+RULES — the bundle will be rejected if any of these are violated:
 - Must be a complete <!DOCTYPE html> document
 - All CSS and JS must be inline — no <link> or <script src="..."> to external URLs
-- No fetch(), XMLHttpRequest, or WebSocket calls
+- No fetch(), XMLHttpRequest, or WebSocket calls to arbitrary URLs
 - No eval(), Function(), or dynamic import()
 - No external images — use inline SVG or data: URIs
-The CSP on the display site enforces connect-src 'none', so external calls will be blocked anyway.`,
+- No hardcoded credentials, tokens, connection strings, or PII
+The CSP on the display site enforces connect-src 'none', so external calls will be blocked anyway.
+
+DATA — if the bundle needs data from the host app, use these two patterns only:
+
+1. URL params (initial state / deep-linking):
+   Read on load: const params = new URLSearchParams(location.search);
+   e.g. ?region=africa&year=2023
+
+2. postMessage (dynamic updates from parent):
+   window.addEventListener('message', (e) => {
+     if (e.origin !== document.referrer.replace(/\\/$/, '') && e.origin !== location.origin) return;
+     if (e.data?.type !== 'cms:props') return;
+     // apply e.data fields
+   });
+   ALWAYS validate e.origin before trusting message data.
+   ALWAYS check e.data.type to ignore unrelated messages.
+
+Declare accepted props in the manifest (name, type, description) so the host app knows what to pass.`,
     inputSchema: {
       pageId: z.string().describe('Page ID to add a version to'),
       html: z.string().describe('Complete self-contained HTML document'),

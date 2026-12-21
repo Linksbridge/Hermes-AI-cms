@@ -8,6 +8,8 @@ interface Page {
   typeName?: string;
   status: string;
   currentVersionId: string | null;
+  currentVersionHash: string | null;
+  currentVersionAuthorId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -18,11 +20,33 @@ interface Version {
   contentHash: string;
   checkStatus: string;
   authorKind: string;
+  authorId: string;
   label: string | null;
   createdAt: string;
 }
 
-const DISPLAY_URL = 'http://localhost:3001';
+const DISPLAY = 'http://localhost:3001';
+
+function Topbar() {
+  return (
+    <div className="topbar">
+      <Link to="/pages" className="topbar-logo" style={{ textDecoration: 'none', color: 'inherit' }}>
+        <div className="logo-sq">AI</div>
+        <span className="logo-name">CMS</span>
+      </Link>
+      <div className="topbar-sep" />
+      <nav className="topbar-nav">
+        <a href="/pages">Pages</a>
+      </nav>
+      <div className="topbar-right">
+        <div className="user-card">
+          <img className="user-avatar" src="https://github.com/jeselvis.png" alt="jeselvis" />
+          <span className="user-name">jeselvis</span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function PageDetail() {
   const { id } = useParams<{ id: string }>();
@@ -83,7 +107,7 @@ export default function PageDetail() {
   if (loading) {
     return (
       <div className="layout">
-        <div className="topbar"><h1>AI CMS</h1></div>
+        <Topbar />
         <main className="main"><div className="empty">Loading…</div></main>
       </div>
     );
@@ -92,7 +116,7 @@ export default function PageDetail() {
   if (error || !page) {
     return (
       <div className="layout">
-        <div className="topbar"><h1>AI CMS</h1></div>
+        <Topbar />
         <main className="main">
           <Link to="/pages" className="back-link">← Pages</Link>
           <div className="error-msg">{error ?? 'Page not found'}</div>
@@ -103,14 +127,14 @@ export default function PageDetail() {
 
   return (
     <div className="layout">
-      <div className="topbar"><h1>AI CMS</h1></div>
+      <Topbar />
       <main className="main">
         <div className="page-heading">
           <div>
             <Link to="/pages" className="back-link">← Pages</Link>
             <h2>{page.title}</h2>
             <div className="meta-row">
-              <code>{page.slug}</code>
+              <code style={{ fontSize: 12, background: '#f4f4f5', padding: '2px 6px', borderRadius: 3 }}>{page.slug}</code>
               <span className={`badge badge-${page.status}`}>{page.status}</span>
               {page.typeName && <span className="meta-label">{page.typeName}</span>}
             </div>
@@ -120,8 +144,20 @@ export default function PageDetail() {
           </button>
         </div>
 
+        {page.currentVersionHash && (
+          <div className="preview-section">
+            <div className="preview-frame-wrap">
+              <iframe
+                src={`${DISPLAY}/bundle/${page.currentVersionHash}`}
+                title={page.title}
+                sandbox="allow-scripts"
+              />
+            </div>
+          </div>
+        )}
+
         {showUpload && (
-          <div className="card" style={{ marginBottom: 24 }}>
+          <div className="card" style={{ marginBottom: 22 }}>
             <div className="card-header">New version</div>
             <form onSubmit={handleUpload} style={{ padding: '16px 20px' }}>
               <div className="form-row">
@@ -144,10 +180,13 @@ export default function PageDetail() {
                   rows={12}
                 />
               </div>
-              {uploadError && <div className="error-msg" style={{ marginBottom: 8 }}>{uploadError}</div>}
-              <button className="btn-primary" type="submit" disabled={uploading || !html.trim()}>
-                {uploading ? 'Saving…' : 'Save version'}
-              </button>
+              {uploadError && <div className="error-msg" style={{ marginBottom: 10 }}>{uploadError}</div>}
+              <div className="form-actions">
+                <button className="btn-primary" type="submit" disabled={uploading || !html.trim()}>
+                  {uploading ? 'Saving…' : 'Save version'}
+                </button>
+                <button type="button" className="btn-ghost" onClick={() => setShowUpload(false)}>Cancel</button>
+              </div>
             </form>
           </div>
         )}
@@ -158,7 +197,7 @@ export default function PageDetail() {
             <span className="count-badge">{versions.length}</span>
           </div>
           {versions.length === 0 ? (
-            <div className="empty">No versions yet. Use "New version" to create one.</div>
+            <div className="empty">No versions yet. Use "New version" or the MCP <code>upload_version</code> tool.</div>
           ) : (
             <table>
               <thead>
@@ -175,17 +214,13 @@ export default function PageDetail() {
                 {versions.map(v => (
                   <tr key={v.id}>
                     <td><code>v{v.versionNumber}</code></td>
-                    <td>{v.label ?? <span style={{ color: '#9ca3af' }}>—</span>}</td>
-                    <td style={{ color: '#6b7280' }}>{v.authorKind}</td>
-                    <td>
-                      <span className={`badge badge-check-${v.checkStatus}`}>{v.checkStatus}</span>
-                    </td>
-                    <td style={{ color: '#6b7280' }}>
-                      {new Date(v.createdAt + 'Z').toLocaleString()}
-                    </td>
+                    <td>{v.label ?? <span style={{ color: '#a1a1aa' }}>—</span>}</td>
+                    <td style={{ color: '#71717a' }}>{v.authorId}<span style={{ fontSize: 10, color: '#a1a1aa', marginLeft: 4 }}>({v.authorKind})</span></td>
+                    <td><span className={`badge badge-check-${v.checkStatus}`}>{v.checkStatus}</span></td>
+                    <td style={{ color: '#71717a' }}>{new Date(v.createdAt + 'Z').toLocaleString()}</td>
                     <td>
                       <a
-                        href={`${DISPLAY_URL}/bundle/${v.contentHash}`}
+                        href={`${DISPLAY}/bundle/${v.contentHash}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="view-link"

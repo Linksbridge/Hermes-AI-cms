@@ -55,7 +55,7 @@
     height: 120px;
   }
 
-  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; justify-content: flex-end; }
 
   .bar {
     width: 100%;
@@ -149,12 +149,12 @@
 
   const chart = document.getElementById('chart');
   months.forEach((m, i) => {
-    const pct = (values[i] / max) * 100;
+    const barH = Math.round((values[i] / max) * 100);
     const col = document.createElement('div');
     col.className = 'bar-col';
     col.innerHTML = `
       <div class="bar${i === months.length - 1 ? ' accent' : ''}"
-           style="height:${pct}%"
+           style="height:${barH}px"
            title="${m}: $${values[i]}k"></div>
       <span class="bar-label">${m}</span>
     `;
