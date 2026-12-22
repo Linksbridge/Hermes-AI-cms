@@ -53,11 +53,14 @@ jobs:
         with:
           name: app
 
-      - name: Unzip artifact
-        run: unzip release.zip && rm release.zip
-
-      - uses: azure/webapps-deploy@v2
+      - uses: azure/login@v2
         with:
-          app-name: ${{ env.AZURE_WEBAPP_NAME }}
-          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-          package: .
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Deploy to Azure Web App
+        run: |
+          az webapp deploy \
+            --name ${{ env.AZURE_WEBAPP_NAME }} \
+            --resource-group rg-ai-cms \
+            --src-path release.zip \
+            --type zip
