@@ -15,7 +15,7 @@
     "db:up": "node -e \"console.log('Level 1: SQLite only — no Docker needed')\"",
     "doctor": "tsx scripts/doctor.ts",
     "mcp": "tsx src/mcp/server.ts",
-    "start": "tsx src/apps/main/server.ts"
+    "start": "node --import tsx/esm src/apps/main/server.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
