@@ -29,14 +29,16 @@ jobs:
       - name: Type-check and build
         run: npm run build
 
+      - name: Prune dev dependencies
+        run: npm prune --omit=dev
+
       - name: Zip artifact
         run: |
           zip -r release.zip . \
             --exclude "*.git*" \
             --exclude ".data/*" \
             --exclude ".env" \
-            --exclude ".env.local" \
-            --exclude "node_modules/*"
+            --exclude ".env.local"
 
       - uses: actions/upload-artifact@v4
         with:
