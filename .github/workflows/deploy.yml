@@ -35,7 +35,8 @@ jobs:
             --exclude "*.git*" \
             --exclude ".data/*" \
             --exclude ".env" \
-            --exclude ".env.local"
+            --exclude ".env.local" \
+            --exclude "node_modules/*"
 
       - uses: actions/upload-artifact@v4
         with:
