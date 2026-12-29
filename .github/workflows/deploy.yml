@@ -66,4 +66,5 @@ jobs:
             --name ${{ env.AZURE_WEBAPP_NAME }} \
             --resource-group rg-ai-cms \
             --src-path release.zip \
-            --type zip
+            --type zip \
+            --async true
