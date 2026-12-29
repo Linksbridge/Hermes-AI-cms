@@ -153,6 +153,107 @@ npm run dev   # re-seeds on next start
 
 ---
 
+## Deployed — Azure App Service (Level 1, SQLite)
+
+The app currently runs on Azure App Service (Linux, Node 22, B1 plan) with SQLite on the persistent `/home` volume. This is a working deployment, not the final architecture — it covers Milestones 1–3 without cloud database or blob storage.
+
+### What's running
+
+| Component | URL | Notes |
+|---|---|---|
+| Main app + admin UI | `https://hermes-ai-cms.azurewebsites.net` | Express API + Vite-built React UI |
+| Auth | Microsoft Entra (Easy Auth v2) | Linksbridge tenant only; `/api/*` excluded from redirect |
+| CI/CD | GitHub Actions → `main` branch | Build on ubuntu-22.04, deploy via `az webapp deploy --type zip` |
+
+### CI/CD pipeline
+
+`.github/workflows/deploy.yml` runs on every push to `main`:
+
+1. Build on `ubuntu-22.04` — required so `better-sqlite3` native addon compiles against GLIBC 2.35, which matches the Azure container
+2. `npm run build` — type-check + Vite bundle (outputs to `dist/ui/`)
+3. `npm prune --omit=dev` — strip dev dependencies before zip
+4. Zip everything except `.git`, `.data`, `.env*` — includes `node_modules/` and `dist/ui/`
+5. Deploy via `az webapp deploy --type zip --async true` — async avoids the 10-minute startup polling timeout
+
+Required GitHub secret:
+
+| Secret | Value |
+|---|---|
+| `AZURE_CREDENTIALS` | Service principal JSON: `{"clientId":"...","clientSecret":"...","subscriptionId":"...","tenantId":"..."}` |
+
+To create the service principal:
+```bash
+az ad sp create-for-rbac \
+  --name "hermes-ai-cms-deploy" \
+  --role contributor \
+  --scopes /subscriptions/<sub>/resourceGroups/rg-ai-cms \
+  --sdk-auth
+```
+
+### Azure App Settings
+
+| Setting | Value | Notes |
+|---|---|---|
+| `NODE_ENV` | `production` | |
+| `CMS_STORAGE_LEVEL` | `1` | SQLite + local file adapter |
+| `SQLITE_PATH` | `/home/data/aicms.db` | Persisted across restarts — must start with `/home/` |
+| `FILE_STORE_PATH` | `/home/data/files` | Same — must start with `/home/` |
+| `WEBSITE_RUN_FROM_PACKAGE` | `1` | Mounts zip read-only; bypasses Oryx startup script |
+| `SCM_DO_BUILD_DURING_DEPLOYMENT` | `false` | Prevents Oryx from running `npm install` (times out on B1) |
+| `ENABLE_ORYX_BUILD` | `false` | Belt-and-suspenders Oryx disable |
+| `WEBSITES_ENABLE_APP_SERVICE_STORAGE` | `true` | Enables `/home` persistent volume |
+| `MAIN_APP_URL` | `https://hermes-ai-cms.azurewebsites.net` | |
+| `DISPLAY_APP_URL` | `https://hermes-ai-cms.azurewebsites.net` | Same origin for now (display site not yet separate) |
+| `MICROSOFT_PROVIDER_AUTHENTICATION_SECRET` | _(rotated, in portal)_ | Easy Auth client secret — never in code |
+| `CMS_API_KEY` | _(random 256-bit hex, in portal)_ | Service-to-service API key for MCP integration |
+
+> **Important:** `SQLITE_PATH` and `FILE_STORE_PATH` must use `/home/...` paths.
+> On Windows dev machines, avoid setting these via Git Bash — it expands `/home` to `C:/Program Files/Git/home`.
+> Use PowerShell or the Azure portal to set them.
+
+### Authentication
+
+Easy Auth v2 is configured on the App Service with:
+- **Provider:** Microsoft Entra (Linksbridge tenant `08da5958-7890-484c-b92c-ba495b4218bd`)
+- **App registration:** `Hermes AI CMS` (`f47fd873-c959-449a-aa87-7b0771f4d498`)
+- **Audience:** `AzureADMyOrg` — Linksbridge accounts only
+- **Unauthenticated action:** `RedirectToLoginPage` — browsers get redirected to Microsoft login
+- **Excluded paths:** `/api/*` — API routes bypass Easy Auth's redirect requirement
+
+The Express server then handles auth in layers:
+1. `easyAuthMiddleware` reads `X-MS-CLIENT-PRINCIPAL` headers injected by Easy Auth and populates `req.user` with the signed-in user's name, email, and OID
+2. `apiKeyMiddleware` accepts an `Authorization: Bearer <key>` header as an alternative to Easy Auth headers — used by server-to-server callers
+3. `requireAuth()` on each API route rejects requests where neither produced a user
+
+Browser users → Easy Auth injects claims → `req.user` populated → API works.
+Service callers → pass `Authorization: Bearer <CMS_API_KEY>` → `req.user` set to service account → API works.
+
+### MCP integration (1000MonkeysAPI)
+
+The CMS is exposed to Claude via the 1000MonkeysAPI function app at `/api/cms-mcp`. That app proxies six CMS tools to this API using the `CMS_API_KEY`.
+
+Required app settings on 1000MonkeysAPI:
+
+| Setting | Value |
+|---|---|
+| `CMS_API_URL` | `https://hermes-ai-cms.azurewebsites.net` |
+| `CMS_DISPLAY_URL` | `https://hermes-ai-cms.azurewebsites.net` |
+| `CMS_API_KEY` | _(same value as `CMS_API_KEY` on hermes-ai-cms)_ |
+
+To generate a new API key if rotation is needed:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+Then update `CMS_API_KEY` on **both** app services.
+
+### Known limitations of this deployment
+
+- SQLite on `/home` works but is single-instance only. Scaling out (multiple App Service instances) would corrupt the database. Stay at one instance until migrated to Azure SQL (Level 3/4).
+- The display site runs on the same origin as the admin app — the sandbox iframe is not fully isolated. Acceptable for Milestone 1–3; fixed when the display app gets its own App Service and domain.
+- `WEBSITE_RUN_FROM_PACKAGE=1` mounts the zip read-only. The app cannot write to its own directory, which is expected. All writes go to `/home/data/`.
+
+---
+
 ## Level 2 — Docker (SQL Server + Azurite)
 
 > **Not yet implemented.** Target: Milestone 6.
