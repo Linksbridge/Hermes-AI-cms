@@ -7,12 +7,19 @@ export interface CurrentUser {
   role: string;
 }
 
+export function redirectToLogin() {
+  window.location.href = `/.auth/login/aad?post_login_redirect_url=${encodeURIComponent(window.location.pathname)}`;
+}
+
 export function useCurrentUser() {
   const [user, setUser] = useState<CurrentUser | null>(null);
 
   useEffect(() => {
     fetch('/api/me')
-      .then(r => r.ok ? r.json() : null)
+      .then(r => {
+        if (r.status === 401) { redirectToLogin(); return null; }
+        return r.ok ? r.json() : null;
+      })
       .then(data => { if (data?.user) setUser(data.user); })
       .catch(() => {});
   }, []);

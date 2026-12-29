@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useCurrentUser, userInitials } from '../hooks/useCurrentUser';
+import { useCurrentUser, userInitials, redirectToLogin } from '../hooks/useCurrentUser';
 
 interface Page {
   id: string;
@@ -53,7 +53,7 @@ export default function PagesList() {
   const load = () => {
     setLoading(true);
     Promise.all([
-      fetch('/api/pages').then(r => r.ok ? r.json() : Promise.reject(r.statusText)),
+      fetch('/api/pages').then(r => { if (r.status === 401) { redirectToLogin(); return Promise.reject('unauthenticated'); } return r.ok ? r.json() : Promise.reject(r.statusText); }),
       fetch('/api/pages/types').then(r => r.ok ? r.json() : Promise.reject(r.statusText)),
     ])
       .then(([pagesData, typesData]) => {
