@@ -7,6 +7,7 @@ export type Role = 'viewer' | 'editor' | 'publisher' | 'admin';
 export interface User {
   id: string;
   name: string;
+  email: string;
   role: Role;
 }
 

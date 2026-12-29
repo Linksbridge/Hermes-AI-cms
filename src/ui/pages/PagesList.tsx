@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useCurrentUser, userInitials } from '../hooks/useCurrentUser';
 
 interface Page {
   id: string;
@@ -36,6 +37,7 @@ const DISPLAY = 'http://localhost:3001';
 
 export default function PagesList() {
   const navigate = useNavigate();
+  const currentUser = useCurrentUser();
   const [pages, setPages] = useState<Page[]>([]);
   const [pageTypes, setPageTypes] = useState<PageType[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,10 +102,14 @@ export default function PagesList() {
           <a href="/pages" className="active">Pages</a>
         </nav>
         <div className="topbar-right">
-          <div className="user-card">
-            <img className="user-avatar" src="https://github.com/jeselvis.png" alt="jeselvis" />
-            <span className="user-name">jeselvis</span>
-          </div>
+          {currentUser && (
+            <div className="user-card">
+              <div className="user-avatar user-avatar-initials" title={currentUser.email}>
+                {userInitials(currentUser.name)}
+              </div>
+              <span className="user-name">{currentUser.name}</span>
+            </div>
+          )}
         </div>
       </div>
 

@@ -14,7 +14,7 @@ export function devLoginMiddleware(): RequestHandler {
     throw new Error('Dev login cannot be used in production');
   }
   return (req, _res, next) => {
-    req.user = { id: 'dev-user-1', name: 'Dev User', role: 'admin' };
+    req.user = { id: 'dev-user-1', name: 'Dev User', email: 'dev@localhost', role: 'admin' };
     next();
   };
 }

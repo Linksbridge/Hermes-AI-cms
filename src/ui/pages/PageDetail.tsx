@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useCurrentUser, userInitials } from '../hooks/useCurrentUser';
 
 interface Page {
   id: string;
@@ -28,6 +29,7 @@ interface Version {
 const DISPLAY = 'http://localhost:3001';
 
 function Topbar() {
+  const currentUser = useCurrentUser();
   return (
     <div className="topbar">
       <Link to="/pages" className="topbar-logo" style={{ textDecoration: 'none', color: 'inherit' }}>
@@ -39,10 +41,14 @@ function Topbar() {
         <a href="/pages">Pages</a>
       </nav>
       <div className="topbar-right">
-        <div className="user-card">
-          <img className="user-avatar" src="https://github.com/jeselvis.png" alt="jeselvis" />
-          <span className="user-name">jeselvis</span>
-        </div>
+        {currentUser && (
+          <div className="user-card">
+            <div className="user-avatar user-avatar-initials" title={currentUser.email}>
+              {userInitials(currentUser.name)}
+            </div>
+            <span className="user-name">{currentUser.name}</span>
+          </div>
+        )}
       </div>
     </div>
   );

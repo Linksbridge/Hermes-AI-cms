@@ -7,12 +7,15 @@ import { runMigrations } from '../../adapters/sqlite/migrations';
 import { SQLitePageStore } from '../../adapters/sqlite/SQLitePageStore';
 import { LocalFileStore } from '../../adapters/local/LocalFileStore';
 import { devLoginMiddleware } from '../../auth/devLogin';
+import { easyAuthMiddleware } from '../../auth/easyAuth';
 import { pagesRouter } from './routes/pages';
 import { versionsRouter } from './routes/versions';
 
 async function main() {
   const app = express();
   app.use(express.json());
+
+  app.use(easyAuthMiddleware());
 
   if (config.devLogin) {
     app.use(devLoginMiddleware());
@@ -31,6 +34,11 @@ async function main() {
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, storageLevel: config.storageLevel, devLogin: config.devLogin });
+  });
+
+  app.get('/api/me', (req, res) => {
+    if (!req.user) { res.status(401).json({ error: 'Not authenticated' }); return; }
+    res.json({ user: req.user });
   });
 
   const uiDist = path.join(process.cwd(), 'dist/ui');

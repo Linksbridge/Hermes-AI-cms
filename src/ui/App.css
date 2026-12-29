@@ -99,6 +99,17 @@ body {
   object-fit: cover;
   display: block;
 }
+.user-avatar-initials {
+  background: #4f6bed;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
 
 .user-name { font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.75); }
 
