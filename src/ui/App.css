@@ -112,6 +112,41 @@ body {
 }
 
 .user-name { font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.75); }
+.user-chevron { color: rgba(255,255,255,0.4); margin-left: 2px; flex-shrink: 0; }
+
+.user-menu-wrap { position: relative; }
+
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 200px;
+  background: #1e1e2e;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  overflow: hidden;
+  z-index: 100;
+}
+.user-dropdown-info {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.user-dropdown-name { font-size: 13px; font-weight: 600; color: #fff; }
+.user-dropdown-email { font-size: 11px; color: rgba(255,255,255,0.45); }
+.user-dropdown-divider { height: 1px; background: rgba(255,255,255,0.08); }
+.user-dropdown-item {
+  display: block;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: rgba(255,255,255,0.75);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+.user-dropdown-item:hover { background: rgba(255,255,255,0.06); color: #fff; }
 
 /* ── Main content ── */
 .main {

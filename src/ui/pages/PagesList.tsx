@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useCurrentUser, userInitials, redirectToLogin } from '../hooks/useCurrentUser';
+import { redirectToLogin } from '../hooks/useCurrentUser';
+import UserMenu from '../components/UserMenu';
 
 interface Page {
   id: string;
@@ -37,7 +38,6 @@ const DISPLAY = 'http://localhost:3001';
 
 export default function PagesList() {
   const navigate = useNavigate();
-  const currentUser = useCurrentUser();
   const [pages, setPages] = useState<Page[]>([]);
   const [pageTypes, setPageTypes] = useState<PageType[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,14 +102,7 @@ export default function PagesList() {
           <a href="/pages" className="active">Pages</a>
         </nav>
         <div className="topbar-right">
-          {currentUser && (
-            <div className="user-card">
-              <div className="user-avatar user-avatar-initials" title={currentUser.email}>
-                {userInitials(currentUser.name)}
-              </div>
-              <span className="user-name">{currentUser.name}</span>
-            </div>
-          )}
+          <UserMenu />
         </div>
       </div>
 
