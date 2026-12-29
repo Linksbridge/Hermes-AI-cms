@@ -19,6 +19,19 @@ export function devLoginMiddleware(): RequestHandler {
   };
 }
 
+export function apiKeyMiddleware(): RequestHandler {
+  const key = process.env.CMS_API_KEY;
+  return (req, _res, next) => {
+    if (!req.user && key) {
+      const auth = req.headers['authorization'];
+      if (auth === `Bearer ${key}`) {
+        req.user = { id: 'service-account', name: 'Service Account', email: '', role: 'editor' };
+      }
+    }
+    next();
+  };
+}
+
 export function requireAuth(): RequestHandler {
   return (req, res, next) => {
     if (!req.user) {

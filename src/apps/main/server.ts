@@ -6,7 +6,7 @@ import { getDb } from '../../adapters/sqlite/db';
 import { runMigrations } from '../../adapters/sqlite/migrations';
 import { SQLitePageStore } from '../../adapters/sqlite/SQLitePageStore';
 import { LocalFileStore } from '../../adapters/local/LocalFileStore';
-import { devLoginMiddleware } from '../../auth/devLogin';
+import { devLoginMiddleware, apiKeyMiddleware } from '../../auth/devLogin';
 import { easyAuthMiddleware } from '../../auth/easyAuth';
 import { pagesRouter } from './routes/pages';
 import { versionsRouter } from './routes/versions';
@@ -16,6 +16,7 @@ async function main() {
   app.use(express.json());
 
   app.use(easyAuthMiddleware());
+  app.use(apiKeyMiddleware());
 
   if (config.devLogin) {
     app.use(devLoginMiddleware());
