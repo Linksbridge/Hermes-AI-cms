@@ -33,6 +33,10 @@ async function main() {
     res.json({ ok: true, storageLevel: config.storageLevel, devLogin: config.devLogin });
   });
 
+  const uiDist = path.join(process.cwd(), 'dist/ui');
+  app.use(express.static(uiDist));
+  app.get('*', (_req, res) => res.sendFile(path.join(uiDist, 'index.html')));
+
   app.listen(config.mainPort, () => {
     console.log(`Main app:    http://localhost:${config.mainPort}`);
     console.log(`Admin UI:    http://localhost:5173`);
