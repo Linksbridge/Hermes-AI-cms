@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import path from 'path';
+import { createHash } from 'node:crypto';
 import express from 'express';
 import { config } from '../../core/config';
 import { getDb } from '../../adapters/sqlite/db';
@@ -10,6 +11,10 @@ import { devLoginMiddleware, apiKeyMiddleware } from '../../auth/devLogin';
 import { easyAuthMiddleware } from '../../auth/easyAuth';
 import { pagesRouter } from './routes/pages';
 import { versionsRouter } from './routes/versions';
+import { DEMO_BUNDLES } from './demoContent';
+import type { PageStore } from '../../core/adapters/PageStore';
+import type { FileStore } from '../../core/adapters/FileStore';
+import type { Manifest } from '../../core/types';
 
 async function main() {
   const app = express();
@@ -28,6 +33,7 @@ async function main() {
   const fileStore = new LocalFileStore(config.fileStore.path);
 
   await seedIfEmpty(pageStore);
+  await seedDemoVersions(pageStore, fileStore);
 
   app.use('/sample', express.static(path.join(process.cwd(), 'sample')));
   app.use('/api/pages', pagesRouter(pageStore));
@@ -68,4 +74,49 @@ async function seedIfEmpty(store: SQLitePageStore) {
   await store.createPage({ slug: 'product-landing', title: 'Product Landing', typeId: landing.id, status: 'draft', ownerId: 'dev-user-1' });
 
   console.log('Seeded default page types and sample pages');
+}
+
+async function seedDemoVersions(pageStore: PageStore, fileStore: FileStore) {
+  for (const [slug, html] of Object.entries(DEMO_BUNDLES)) {
+    const page = await pageStore.getPageBySlug(slug);
+    if (!page || page.currentVersionId) continue;
+
+    const content = Buffer.from(html, 'utf-8');
+    const hash = createHash('sha256').update(content).digest('hex');
+    const storageKey = `bundles/${hash}.html`;
+
+    if (!(await fileStore.exists(storageKey))) {
+      await fileStore.put(storageKey, content);
+    }
+
+    const manifest: Manifest = {
+      name: slug,
+      type: 'hand-authored',
+      contractVersion: '1',
+      renderer: 'iframe',
+      props: {},
+      events: {},
+      capabilities: [],
+      libraries: [],
+    };
+
+    const version = await pageStore.createVersion({
+      pageId: page.id,
+      versionNumber: 1,
+      parentVersionId: null,
+      authorKind: 'person',
+      authorId: 'dev-user-1',
+      label: 'demo',
+      storageKey,
+      contentHash: hash,
+      manifest,
+      renderer: 'iframe',
+      checkStatus: 'imported',
+      checkReport: null,
+      configSnapshot: null,
+    });
+
+    await pageStore.updatePageCurrentVersion(page.id, version.id);
+    console.log(`Seeded demo version for ${slug}`);
+  }
 }
